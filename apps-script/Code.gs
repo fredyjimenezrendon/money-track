@@ -2,7 +2,7 @@
  * Money Track — Gmail → app sync (Google Apps Script).
  *
  * A Gmail filter puts the label "expenses/pending" on every Bancolombia alert.
- * Every 5 minutes syncExpenses() sends each labelled message to the app's
+ * Every hour syncExpenses() sends each labelled message to the app's
  * /api/ingest endpoint and moves the thread to "expenses/done" (or
  * "expenses/error" if the app rejected it). The app ignores messages it has
  * already stored, so re-sending is always safe.
@@ -103,7 +103,7 @@ function keepAlive() {
   }
 }
 
-/** Run once: creates the labels and the time triggers (every 5 min + daily). */
+/** Run once: creates the labels and the time triggers (every hour + daily). Safe to run again. */
 function install() {
   getLabel_(LABEL_PENDING);
   getLabel_(LABEL_DONE);
@@ -113,9 +113,9 @@ function install() {
     var fn = triggers[i].getHandlerFunction();
     if (fn === 'syncExpenses' || fn === 'keepAlive') ScriptApp.deleteTrigger(triggers[i]);
   }
-  ScriptApp.newTrigger('syncExpenses').timeBased().everyMinutes(5).create();
+  ScriptApp.newTrigger('syncExpenses').timeBased().everyHours(1).create();
   ScriptApp.newTrigger('keepAlive').timeBased().everyDays(1).atHour(7).create();
-  console.log('Installed: labels created, syncExpenses every 5 minutes, keepAlive daily.');
+  console.log('Installed: labels created, syncExpenses every hour, keepAlive daily.');
 }
 
 /**

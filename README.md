@@ -6,7 +6,7 @@ The app has no categories and no AI on purpose: it only collects expenses, and C
 
 ```
 Bancolombia alert ─► Gmail filter adds the label expenses/pending
-                       │  Apps Script, every 5 minutes
+                       │  Apps Script, every hour
                        ▼
              POST /api/ingest   (Authorization: Bearer INGEST_SECRET)
                        │  "Compraste $56.713,00 en EXITO COLOMBIA con tu T.Deb *1234, el 01/12/2026 a las 18:52"
@@ -81,7 +81,7 @@ Always use the **production** domain. Vercel puts preview deployments behind its
    - `INGEST_URL` = `https://<app>.vercel.app/api/ingest`
    - `INGEST_SECRET` = the same value as in Vercel
 4. In the editor, select **`install`** and click **Run**. Google asks for permission to read and change Gmail and to connect to an external service. Since this is your own unverified script, Google warns that it "hasn't verified this app": click *Advanced → Go to Money Track sync*.
-   This creates the labels `expenses/pending`, `expenses/done` and `expenses/error`, plus two triggers: a sync every 5 minutes and a daily health ping.
+   This creates the labels `expenses/pending`, `expenses/done` and `expenses/error`, plus two triggers: a sync every hour and a daily health ping.
 5. In Gmail, go to Settings → Filters → **Create new filter**:
    - **From**: the sender address → *Create filter*
    - Tick *Apply the label* `expenses/pending` and *Never send it to Spam*.
