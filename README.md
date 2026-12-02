@@ -88,7 +88,7 @@ Always use the **production** domain. Vercel puts preview deployments behind its
    - Tick **Also apply filter to matching conversations** to bring in past alerts.
 
    Match on the sender only, not on words like "Compraste". That way every bank alert reaches the app, and the ones it can't read show up on the Inbox page instead of getting lost.
-6. Run **`syncExpenses`**. If you labelled old alerts after an earlier sync, run **`backfill`** instead. Open *Executions* to see the log. The expenses appear in the app, and the threads move to `expenses/done`.
+6. Run **`syncExpenses`**. If you labelled old alerts after an earlier sync, run **`backfill`** instead. Open *Executions* to see the log. The expenses appear in the app, and the threads move to `expenses/done` and out of the inbox (set `ARCHIVE_WHEN_DONE = false` in the script to keep them in the inbox).
 
 The app keys each Gmail message by its ID, so sending the same message twice never creates a second expense.
 

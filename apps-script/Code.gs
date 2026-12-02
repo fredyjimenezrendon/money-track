@@ -3,8 +3,8 @@
  *
  * A Gmail filter puts the label "expenses/pending" on every Bancolombia alert.
  * Every hour syncExpenses() sends each labelled message to the app's
- * /api/ingest endpoint and moves the thread to "expenses/done" (or
- * "expenses/error" if the app rejected it). The app ignores messages it has
+ * /api/ingest endpoint and moves the thread to "expenses/done" and out of the
+ * inbox (or to "expenses/error", left in the inbox, if the app rejected it). The app ignores messages it has
  * already stored, so re-sending is always safe.
  *
  * Setup (details in README.md):
@@ -24,6 +24,9 @@ var TIME_BUDGET_MS = 4.5 * 60 * 1000; // Apps Script stops runs at 6 minutes
 // messages newer than that run (minus this margin) are sent again.
 var RESEND_WINDOW_MS = 3 * 24 * 60 * 60 * 1000;
 var MAX_BODY_CHARS = 190000;
+// Archive threads once Money Track has them (they stay under the expenses/done label).
+// Set to false to keep them in the inbox.
+var ARCHIVE_WHEN_DONE = true;
 
 function syncExpenses() {
   var started = Date.now();
@@ -82,6 +85,7 @@ function syncExpenses() {
     }
     thread.removeLabel(pending);
     thread.addLabel(rejected ? failed : done);
+    if (!rejected && ARCHIVE_WHEN_DONE) thread.moveToArchive();
   }
 
   if (complete) props.setProperty('LAST_FULL_SYNC', String(started));
