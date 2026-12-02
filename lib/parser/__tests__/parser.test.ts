@@ -8,6 +8,30 @@ const receivedAt = new Date("2026-12-01T23:55:00Z");
 const subject = "Alertas y Notificaciones";
 
 describe("parseBancolombiaEmail", () => {
+  it("parses a scheduled bill payment, using the arrival time on the same day", () => {
+    const arrived = new Date("2026-12-02T13:31:00Z"); // 08:31 Bogotá on 02/12
+    const r = parseBancolombiaEmail({ subject, body: fixture("epm-scheduled-payment.txt"), receivedAt: arrived });
+    expect(r).toEqual({
+      kind: "expense",
+      amount: "364352.00",
+      merchant: "EPM SERVICIOS P",
+      occurredAt: arrived,
+      cardType: "Aho",
+      cardLast4: "5678",
+    });
+  });
+
+  it("uses noon of the payment date when the bill alert arrives another day", () => {
+    const r = parseBancolombiaEmail({ subject, body: fixture("epm-scheduled-payment.txt"), receivedAt: new Date("2026-12-04T15:00:00Z") });
+    expect(r).toMatchObject({ kind: "expense", occurredAt: new Date("2026-12-02T17:00:00Z") });
+  });
+
+  it("parses a bill payment without a reference number", () => {
+    const body = "Bancolombia informa pago Factura Programada CLARO HOGAR por $99.900,00 desde Aho*5678. 05/12/2026.";
+    const r = parseBancolombiaEmail({ subject, body, receivedAt: new Date("2026-12-05T14:00:00Z") });
+    expect(r).toMatchObject({ kind: "expense", amount: "99900.00", merchant: "CLARO HOGAR" });
+  });
+
   it("parses the Éxito purchase", () => {
     const r = parseBancolombiaEmail({ subject, body: fixture("exito.txt"), receivedAt });
     expect(r).toEqual({

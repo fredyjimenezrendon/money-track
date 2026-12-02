@@ -1,5 +1,5 @@
 import { parseCopAmount } from "@/lib/amount";
-import { localToUtc, APP_TIMEZONE } from "@/lib/time";
+import { localToUtc, utcToLocalParts, APP_TIMEZONE } from "@/lib/time";
 
 export type ParsedEmail =
   | {
@@ -7,7 +7,7 @@ export type ParsedEmail =
       amount: string; // "56713.00"
       merchant: string;
       occurredAt: Date;
-      cardType: string | null; // "T.Deb"
+      cardType: string | null; // "T.Deb", or "Aho" for a savings account
       cardLast4: string | null; // "1234"
     }
   | { kind: "ignore"; reason: string }
@@ -38,6 +38,11 @@ export function normaliseBody(body: string): string {
 const PURCHASE =
   /Compraste\s+(?:COP\s*)?\$\s?(\d[\d.]*(?:,\d{1,2})?)\s+en\s+(.+?)\s+con\s+tu\s+(T\.\s?[A-Za-zÁÉÍÓÚáéíóú]+)\.?\s*\*(\d{4}),?\s+el\s+(\d{2})\/(\d{2})\/(\d{4})\s+a\s+las\s+(\d{1,2}):(\d{2})/i;
 
+// "Bancolombia informa pago Factura Programada EPM SERVICIOS P Ref 123456 por $364.352,00 desde Aho*1234. 02/12/2026."
+// The alert has a date but no time.
+const BILL_PAYMENT =
+  /pago\s+Factura\s+Programada\s+(.+?)(?:\s+Ref\.?\s+\S+)?\s+por\s+(?:COP\s*)?\$\s?(\d[\d.]*(?:,\d{1,2})?)\s+desde\s+([A-Za-zÁÉÍÓÚáéíóú.]+)\s?\*(\d{4})\.?\s*(\d{2})\/(\d{2})\/(\d{4})/i;
+
 // Anything that looks like a money amount.
 const HAS_AMOUNT = /\$\s?\d/;
 
@@ -66,10 +71,42 @@ export function parseBancolombiaEmail(input: EmailInput, timeZone = APP_TIMEZONE
     };
   }
 
+  const b = BILL_PAYMENT.exec(text);
+  if (b) {
+    const [, rawMerchant, rawAmount, account, last4, dd, mm, yyyy] = b;
+    const amount = parseCopAmount(rawAmount);
+    if (!amount) return { kind: "unparsed", error: `Invalid amount "${rawAmount}"` };
+    const merchant = rawMerchant.trim();
+    if (!merchant || merchant.length > 200) return { kind: "unparsed", error: "Invalid merchant" };
+    const [day, month, year] = [dd, mm, yyyy].map(Number);
+    if (month < 1 || month > 12 || day < 1 || day > 31) {
+      return { kind: "unparsed", error: `Invalid date ${dd}/${mm}/${yyyy}` };
+    }
+    return {
+      kind: "expense",
+      amount,
+      merchant,
+      occurredAt: billPaymentTime(input.receivedAt, { year, month, day }, timeZone),
+      cardType: account.replace(/\.$/, ""),
+      cardLast4: last4,
+    };
+  }
+
   if (!HAS_AMOUNT.test(text)) {
     return { kind: "ignore", reason: "No money amount in email" };
   }
   return { kind: "unparsed", error: "Amount found but the sentence matches no known Bancolombia alert" };
+}
+
+/** The email's arrival time if it arrived that same local day, otherwise noon of the payment date. */
+function billPaymentTime(
+  receivedAt: Date,
+  date: { year: number; month: number; day: number },
+  timeZone: string,
+): Date {
+  const r = utcToLocalParts(receivedAt, timeZone);
+  if (r.year === date.year && r.month === date.month && r.day === date.day) return receivedAt;
+  return localToUtc({ ...date, hour: 12, minute: 0 }, timeZone);
 }
 
 /** Entry point used by the ingest endpoint (single bank today). */
