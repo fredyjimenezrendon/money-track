@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { InboxItem, type InboxItemData } from "@/components/inbox-item";
-import { amountInputValue, parseCopAmount } from "@/lib/amount";
+import { amountInputValue, parseBankAmount } from "@/lib/amount";
 import { requireUser } from "@/lib/auth";
 import { normaliseBody } from "@/lib/parser";
 import { formatLocal, toDateTimeLocalValue } from "@/lib/time";
@@ -21,8 +21,8 @@ export default async function InboxPage(props: PageProps<"/inbox">) {
 
   const items: InboxItemData[] = ((data ?? []) as InboundEmail[]).map((e) => {
     const text = normaliseBody(e.body);
-    const firstAmount = /\$\s?(\d[\d.]*(?:,\d{1,2})?)/.exec(text)?.[1];
-    const guess = firstAmount ? parseCopAmount(firstAmount) : null;
+    const firstAmount = /\$\s?(\d[\d.,]*\d|\d)/.exec(text)?.[1];
+    const guess = firstAmount ? parseBankAmount(firstAmount) : null;
     const received = new Date(e.received_at);
     return {
       id: e.id,

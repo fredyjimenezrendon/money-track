@@ -24,6 +24,31 @@ export function parseCopAmount(raw: string): string | null {
 }
 
 /**
+ * Amount as written in any Bancolombia alert. The bank mixes formats:
+ * "56.713,00" (purchases), "268,250" (transfers received), "56,900.00" (QR payments).
+ * With both separators, the last one marks decimals. With one separator, groups of
+ * exactly three digits are thousands; one or two trailing digits are decimals.
+ */
+export function parseBankAmount(raw: string): string | null {
+  const s = raw.replace(/[\s$]/g, "");
+  if (!/^\d[\d.,]*$/.test(s)) return null;
+  const lastComma = s.lastIndexOf(",");
+  const lastDot = s.lastIndexOf(".");
+  if (lastComma >= 0 && lastDot >= 0) {
+    const decSep = lastComma > lastDot ? "," : ".";
+    const thouSep = decSep === "," ? "." : ",";
+    const [int, dec, extra] = s.split(decSep);
+    if (extra !== undefined || !new RegExp(`^\\d{1,3}(\\${thouSep}\\d{3})*$`).test(int)) return null;
+    return normalise(int.split(thouSep).join(""), dec);
+  }
+  const sep = lastComma >= 0 ? "," : lastDot >= 0 ? "." : null;
+  if (!sep) return normalise(s);
+  if (new RegExp(`^\\d{1,3}(\\${sep}\\d{3})+$`).test(s)) return normalise(s.split(sep).join(""));
+  const m = new RegExp(`^(\\d+)\\${sep}(\\d{1,2})$`).exec(s);
+  return m ? normalise(m[1], m[2]) : null;
+}
+
+/**
  * Amount typed by the user. Accepts COP style ("56.713", "56.713,50"),
  * plain numbers ("56713", "56713.5") and stray spaces / "$".
  */

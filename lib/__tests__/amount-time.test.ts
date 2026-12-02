@@ -78,3 +78,24 @@ describe("formatMoney (Colombian style)", () => {
     expect(currencyFlag("USD")).toBeNull();
   });
 });
+
+describe("parseBankAmount (every Bancolombia format)", () => {
+  it("reads all the formats the bank uses", async () => {
+    const { parseBankAmount } = await import("@/lib/amount");
+    expect(parseBankAmount("56.713,00")).toBe("56713.00"); // purchases
+    expect(parseBankAmount("8.090,00")).toBe("8090.00");
+    expect(parseBankAmount("364.352,00")).toBe("364352.00"); // bill payments
+    expect(parseBankAmount("268,250")).toBe("268250.00"); // transfers received
+    expect(parseBankAmount("56,900.00")).toBe("56900.00"); // QR payments
+    expect(parseBankAmount("1,234,567.89")).toBe("1234567.89");
+    expect(parseBankAmount("1.234.567,89")).toBe("1234567.89");
+    expect(parseBankAmount("56.713")).toBe("56713.00");
+    expect(parseBankAmount("12,5")).toBe("12.50");
+    expect(parseBankAmount("99.9")).toBe("99.90");
+    expect(parseBankAmount("$ 8090")).toBe("8090.00");
+  });
+  it("rejects malformed amounts", async () => {
+    const { parseBankAmount } = await import("@/lib/amount");
+    for (const bad of ["", "abc", "1,2,3", "56.71.3,00", "1.234,5,6", "0", "0,00", "12,3456"]) expect(parseBankAmount(bad)).toBeNull();
+  });
+});

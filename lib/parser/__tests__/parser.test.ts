@@ -8,6 +8,23 @@ const receivedAt = new Date("2026-12-01T23:55:00Z");
 const subject = "Alertas y Notificaciones";
 
 describe("parseBancolombiaEmail", () => {
+  it("parses a QR payment with a US-style amount", () => {
+    const r = parseBancolombiaEmail({ subject, body: fixture("qr-payment.txt"), receivedAt });
+    expect(r).toEqual({
+      kind: "expense",
+      amount: "56900.00",
+      merchant: "Pago QR · llave 0012345678",
+      occurredAt: new Date("2026-12-02T23:10:00Z"), // 18:10 Bogotá
+      cardType: "Cuenta",
+      cardLast4: "5678",
+    });
+  });
+
+  it("parses a purchase written with a US-style amount too", () => {
+    const body = "Bancolombia: Compraste $1,234,567.89 en TIENDA X con tu T.Deb *5678, el 03/12/2026 a las 09:05.";
+    expect(parseBancolombiaEmail({ subject, body, receivedAt })).toMatchObject({ kind: "expense", amount: "1234567.89", merchant: "TIENDA X" });
+  });
+
   it("parses a scheduled bill payment, using the arrival time on the same day", () => {
     const arrived = new Date("2026-12-02T13:31:00Z"); // 08:31 Bogotá on 02/12
     const r = parseBancolombiaEmail({ subject, body: fixture("epm-scheduled-payment.txt"), receivedAt: arrived });
