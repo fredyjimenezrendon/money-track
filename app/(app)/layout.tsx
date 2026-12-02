@@ -22,6 +22,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
                 <span className="rounded-full bg-amber-500 px-1.5 text-xs font-semibold text-white">{count}</span>
               ) : null}
             </Link>
+            <Link href="/security" className="btn-ghost px-2 py-1">Security</Link>
           </nav>
           <form action={logout} className="ml-auto flex items-center gap-2">
             <span className="hidden text-xs text-neutral-500 sm:inline">{email}</span>

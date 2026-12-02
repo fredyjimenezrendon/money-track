@@ -65,6 +65,7 @@ You need accounts on GitHub, Vercel (Hobby) and Supabase (Free), the Gmail accou
    | `INGEST_SECRET` | output of `openssl rand -base64 48` |
    | `OWNER_USER_ID` | the User UID from step 1.3 |
    | `BANK_SENDER` | the Bancolombia sender address (see step 3.1) |
+   | `CANONICAL_HOST` | your app's main address, e.g. `<app>.vercel.app` (needed for passkeys) |
    | `APP_TIMEZONE` | `America/Bogota` |
    | `DEFAULT_CURRENCY` | `COP` |
 
@@ -72,6 +73,16 @@ You need accounts on GitHub, Vercel (Hobby) and Supabase (Free), the Gmail accou
 4. In Supabase, go to Authentication → URL Configuration and set **Site URL** to `https://<app>.vercel.app`.
 
 Always use the **production** domain. Vercel puts preview deployments behind its own login, so the Apps Script and Claude can't reach them.
+
+### 2b. Passkeys (Face ID / Touch ID sign-in)
+
+A passkey is tied to one web address, so pick your final address first.
+
+1. In Supabase, open Authentication → Passkeys and enable them. Set the relying party ID to `<app>.vercel.app`, the allowed origin to `https://<app>.vercel.app`, and the display name to `Money Track`.
+2. In the app, sign in with your password and code, open **Security**, and click **Add a passkey on this device**. A passkey saved in iCloud Keychain on your Mac also appears on your iPhone, and the other way around.
+3. From then on, use **Sign in with passkey**. You don't need the password or the code.
+
+The app treats a passkey sign-in as a full two-step sign-in: the device plus Face ID, Touch ID or the passcode. It refuses passkeys that weren't unlocked that way. Adding or removing passkeys still needs password + code, so someone who only has your password can't add one.
 
 ### 3. Gmail → app (Apps Script)
 
@@ -138,9 +149,10 @@ Supabase's OAuth server is in **beta**. If it ever breaks, the export in Phase 1
 
 ## How it is secured
 
-- **One user, sign-ups off, MFA required.**
-  - `proxy.ts` sends every page to `/login`, then to `/mfa` until the session is at `aal2`.
-  - The database adds a restrictive row-level-security policy, so a password-only session reads zero rows even if it calls Supabase directly.
+- **One user, sign-ups off, two steps required.**
+  - Fully signed in means password + authenticator code (`aal2`), or a passkey unlocked with Face ID, Touch ID or the passcode.
+  - `proxy.ts` sends every page to `/login`, then to `/mfa` until the session is fully signed in.
+  - The database adds a restrictive row-level-security policy with the same rule, so a password-only session reads zero rows even if it calls Supabase directly.
 - **Row-level security** on both tables.
   - The browser only has the publishable key.
   - A signed-in user can change an email's status, but never its body.

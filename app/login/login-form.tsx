@@ -17,7 +17,7 @@ export function LoginForm({ next }: { next?: string }) {
         <input id="password" name="password" type="password" autoComplete="current-password" required className="input" />
       </div>
       {state?.error && <p role="alert" className="text-sm text-red-700 dark:text-red-400">{state.error}</p>}
-      <button type="submit" disabled={pending} className="btn-primary w-full">
+      <button type="submit" disabled={pending} className="btn-secondary w-full">
         {pending ? "Signing in…" : "Sign in"}
       </button>
     </form>

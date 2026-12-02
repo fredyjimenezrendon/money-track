@@ -1,13 +1,23 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { safeNext } from "@/lib/safe-next";
+import { isFullySignedIn } from "@/lib/session";
 
 /**
  * Refreshes the Supabase session cookie on every request and keeps anyone
- * without a fully verified (password + TOTP) session out of the app.
+ * without a fully verified session (password + TOTP, or a passkey) out of the app.
  * This is the optimistic check; pages, actions and RLS verify again.
  */
 export async function proxy(request: NextRequest) {
+  // Passkeys only work on the address they were created on, so send every other
+  // *.vercel.app address of the production app to the main one.
+  const canonical = process.env.CANONICAL_HOST;
+  const host = request.headers.get("host") ?? "";
+  if (canonical && process.env.VERCEL_ENV === "production" && host !== canonical && host.endsWith(".vercel.app")) {
+    const url = new URL(request.nextUrl.pathname + request.nextUrl.search, `https://${canonical}`);
+    return NextResponse.redirect(url, 308);
+  }
+
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(
@@ -31,7 +41,7 @@ export async function proxy(request: NextRequest) {
   // Don't put code between client creation and getClaims(): it refreshes the session.
   const { data } = await supabase.auth.getClaims();
   const claims = data?.claims;
-  const aal2 = claims?.aal === "aal2";
+  const signedIn = isFullySignedIn(claims);
 
   const { pathname, search, searchParams } = request.nextUrl;
   const isApi = pathname.startsWith("/api/");
@@ -49,14 +59,14 @@ export async function proxy(request: NextRequest) {
   };
 
   if (pathname === "/login") {
-    return aal2 ? redirectTo(safeNext(searchParams.get("next"))) : response;
+    return signedIn ? redirectTo(safeNext(searchParams.get("next"))) : response;
   }
   if (pathname === "/mfa") {
     if (!claims) return redirectTo("/login", searchParams.get("next") ?? undefined);
-    return aal2 ? redirectTo(safeNext(searchParams.get("next"))) : response;
+    return signedIn ? redirectTo(safeNext(searchParams.get("next"))) : response;
   }
 
-  if (!claims || !aal2) {
+  if (!claims || !signedIn) {
     if (isApi) {
       return NextResponse.json({ error: "unauthorized" }, { status: 401 });
     }
