@@ -43,16 +43,25 @@ export function amountInputValue(amount: string | number): string {
   return Number.isInteger(n) ? String(n) : String(Number(n.toFixed(2)));
 }
 
-const formatters = new Map<string, Intl.NumberFormat>();
 
 /** "$ 56.713,00" style display. */
+const pesos = new Intl.NumberFormat("es-CO", { maximumFractionDigits: 0 });
+const pesosWithCents = new Intl.NumberFormat("es-CO", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
 export function formatMoney(amount: string | number, currency = "COP"): string {
-  let f = formatters.get(currency);
-  if (!f) {
-    f = new Intl.NumberFormat("es-CO", { style: "currency", currency, minimumFractionDigits: 2 });
-    formatters.set(currency, f);
-  }
-  return f.format(Number(amount));
+  // Colombian style: "$ 56.713 COP". Cents only when there are any ("$ 8.090,50 COP").
+  const n = Number(amount);
+  const f = Math.round(n * 100) % 100 === 0 ? pesos : pesosWithCents;
+  return `$ ${f.format(n)} ${currency}`;
+}
+
+const CURRENCY_FLAGS: Record<string, { flag: string; country: string }> = {
+  COP: { flag: "🇨🇴", country: "Colombia" },
+};
+
+/** Flag emoji for a currency's country, if known. */
+export function currencyFlag(currency: string) {
+  return CURRENCY_FLAGS[currency] ?? null;
 }
 
 /** Sum of amount strings, exact to the cent. */

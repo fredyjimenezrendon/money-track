@@ -64,3 +64,17 @@ describe("time helpers (America/Bogota)", () => {
     expect(monthRange("garbage", new Date("2026-12-15T12:00:00Z")).key).toBe("2026-12");
   });
 });
+
+describe("formatMoney (Colombian style)", () => {
+  it("shows pesos without cents, dot thousands, and the currency code", async () => {
+    const { formatMoney, currencyFlag } = await import("@/lib/amount");
+    expect(formatMoney("56713.00", "COP")).toBe("$ 56.713 COP");
+    expect(formatMoney("294789.00", "COP")).toBe("$ 294.789 COP");
+    expect(formatMoney("8090.00", "COP")).toBe("$ 8.090 COP");
+    expect(formatMoney("505735", "COP")).toBe("$ 505.735 COP");
+    expect(formatMoney("8090.5", "COP")).toBe("$ 8.090,50 COP");
+    expect(formatMoney("0", "COP")).toBe("$ 0 COP");
+    expect(currencyFlag("COP")).toEqual({ flag: "🇨🇴", country: "Colombia" });
+    expect(currencyFlag("USD")).toBeNull();
+  });
+});

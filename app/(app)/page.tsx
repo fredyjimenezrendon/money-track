@@ -2,7 +2,7 @@ import Link from "next/link";
 import { AddExpense } from "@/components/add-expense";
 import { ExpenseRow, type ExpenseRowData } from "@/components/expense-row";
 import { ExportBar } from "@/components/export-bar";
-import { amountInputValue, formatMoney, sumAmounts } from "@/lib/amount";
+import { amountInputValue, currencyFlag, formatMoney, sumAmounts } from "@/lib/amount";
 import { requireUser } from "@/lib/auth";
 import { fetchExpenses } from "@/lib/queries";
 import { formatLocal, monthRange, toDateTimeLocalValue, APP_TIMEZONE } from "@/lib/time";
@@ -41,7 +41,14 @@ export default async function ExpensesPage(props: PageProps<"/">) {
         <Link href={`/?month=${range.prev}`} className="btn-ghost" aria-label="Previous month">←</Link>
         <div className="text-center">
           <p className="text-sm font-medium text-neutral-500">{monthLabel(range.key)}</p>
-          <p className="font-mono text-2xl font-semibold tabular-nums">{formatMoney(total, currency)}</p>
+          <p className="font-mono text-2xl font-semibold tabular-nums">
+            {currencyFlag(currency) && (
+              <span role="img" aria-label={currencyFlag(currency)!.country} className="mr-2 font-sans">
+                {currencyFlag(currency)!.flag}
+              </span>
+            )}
+            {formatMoney(total, currency)}
+          </p>
           <p className="text-xs text-neutral-500">
             {expenses.length} expense{expenses.length === 1 ? "" : "s"}
           </p>
