@@ -48,6 +48,10 @@ const BILL_PAYMENT =
 const QR_PAYMENT =
   /pagaste\s+(?:COP\s*)?\$\s?(\d[\d.,]*\d|\d)\s+por\s+c[oó]digo\s+QR\s+desde\s+tu\s+cuenta\s+\*(\d{4})\s+a\s+la\s+llave\s+([^\s,]{1,60}?)\s+el\s+(\d{2})\/(\d{2})\/(\d{4})\s+a\s+las\s+(\d{1,2}):(\d{2})/i;
 
+// "Bancolombia: Transferiste $150,000 desde tu cuenta *1234 a la cuenta *00000005678 el 02/12/2026 a las 16:23."
+const TRANSFER_SENT =
+  /Transferiste\s+(?:COP\s*)?\$\s?(\d[\d.,]*\d|\d)\s+desde\s+tu\s+cuenta\s+\*(\d{4})\s+a\s+la\s+cuenta\s+\*(\d{4,20})\s+el\s+(\d{2})\/(\d{2})\/(\d{4})\s+a\s+las\s+(\d{1,2}):(\d{2})/i;
+
 // Anything that looks like a money amount.
 const HAS_AMOUNT = /\$\s?\d/;
 
@@ -110,6 +114,25 @@ export function parseBancolombiaEmail(input: EmailInput, timeZone = APP_TIMEZONE
       kind: "expense",
       amount,
       merchant: `Pago QR · llave ${key}`,
+      occurredAt: localToUtc({ year, month, day, hour, minute }, timeZone),
+      cardType: "Cuenta",
+      cardLast4: last4,
+    };
+  }
+
+  const t = TRANSFER_SENT.exec(text);
+  if (t) {
+    const [, rawAmount, last4, toAccount, dd, mm, yyyy, hh, min] = t;
+    const amount = parseBankAmount(rawAmount);
+    if (!amount) return { kind: "unparsed", error: `Invalid amount "${rawAmount}"` };
+    const [day, month, year, hour, minute] = [dd, mm, yyyy, hh, min].map(Number);
+    if (month < 1 || month > 12 || day < 1 || day > 31 || hour > 23 || minute > 59) {
+      return { kind: "unparsed", error: `Invalid date ${dd}/${mm}/${yyyy} ${hh}:${min}` };
+    }
+    return {
+      kind: "expense",
+      amount,
+      merchant: `Transferencia a cuenta *${toAccount.slice(-4)}`,
       occurredAt: localToUtc({ year, month, day, hour, minute }, timeZone),
       cardType: "Cuenta",
       cardLast4: last4,

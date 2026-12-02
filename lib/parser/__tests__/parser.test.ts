@@ -8,6 +8,23 @@ const receivedAt = new Date("2026-12-01T23:55:00Z");
 const subject = "Alertas y Notificaciones";
 
 describe("parseBancolombiaEmail", () => {
+  it("parses a transfer sent to another account", () => {
+    const r = parseBancolombiaEmail({ subject, body: fixture("transfer-sent.txt"), receivedAt });
+    expect(r).toEqual({
+      kind: "expense",
+      amount: "150000.00",
+      merchant: "Transferencia a cuenta *5678",
+      occurredAt: new Date("2026-12-02T21:23:00Z"), // 16:23 Bogotá
+      cardType: "Cuenta",
+      cardLast4: "1234",
+    });
+  });
+
+  it("still leaves money received (Recibiste) for review", () => {
+    const body = "Bancolombia: Recibiste una transferencia por $268,250 de JUAN PEREZ en tu cuenta **1234, el 01/12/2026 a las 09:17.";
+    expect(parseBancolombiaEmail({ subject, body, receivedAt }).kind).toBe("unparsed");
+  });
+
   it("parses a QR payment with a US-style amount", () => {
     const r = parseBancolombiaEmail({ subject, body: fixture("qr-payment.txt"), receivedAt });
     expect(r).toEqual({
