@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { AddExpense } from "@/components/add-expense";
 import { ExpenseRow, type ExpenseRowData } from "@/components/expense-row";
-import { ExportBar } from "@/components/export-bar";
 import { amountInputValue, currencyFlag, formatMoney, sumAmounts } from "@/lib/amount";
 import { requireUser } from "@/lib/auth";
 import { fetchExpenses } from "@/lib/queries";
@@ -72,7 +71,6 @@ export default async function ExpensesPage(props: PageProps<"/">) {
         )}
       </section>
 
-      <ExportBar defaultFrom={range.firstDay} defaultTo={range.lastDay} />
       <p className="text-center text-xs text-neutral-400">Times shown in {APP_TIMEZONE}</p>
     </>
   );
