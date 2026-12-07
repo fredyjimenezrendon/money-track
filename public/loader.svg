@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="15 15 70 70" role="img" aria-label="Cargando">
+<style>
+.s{animation:s 2.4s linear infinite}
+.c{transform-box:fill-box;transform-origin:center;animation:c 2.4s linear infinite}
+@keyframes s{0%{transform:translateX(-62px)}66%,100%{transform:translateX(78px)}}
+@keyframes c{0%{transform:scaleX(1)}30%{transform:scaleX(1)}34%{transform:scaleX(1)}38%{transform:scaleX(0.995)}42%{transform:scaleX(0.953)}46%{transform:scaleX(0.796)}50%{transform:scaleX(0.426)}54%{transform:scaleX(0.158)}58%{transform:scaleX(0.746)}62%{transform:scaleX(1)}66%{transform:scaleX(0.746)}70%{transform:scaleX(0.158)}74%{transform:scaleX(0.426)}78%{transform:scaleX(0.796)}82%{transform:scaleX(0.953)}86%{transform:scaleX(0.995)}90%{transform:scaleX(1)}94%{transform:scaleX(1)}100%{transform:scaleX(1)}}
+@media (prefers-reduced-motion:reduce){.s,.c{animation:none}.s{transform:translateX(8px)}}
+</style>
+<defs><clipPath id="m"><path d="M22 73L22 27L31.89 27L50 52.354L68.11 27L78 27L78 33.8L50 73L34 50.6L34 73Z"/></clipPath>
+<linearGradient id="g"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
+<path d="M22 73L22 27L31.89 27L50 52.354L68.11 27L78 27L78 33.8L50 73L34 50.6L34 73Z" fill="#77777c"/>
+<g clip-path="url(#m)"><g class="s"><rect x="22" y="0" width="40" height="100" fill="url(#g)" transform="skewX(-24) translate(22 0)"/></g></g>
+<circle class="c" cx="70.5" cy="65.5" r="7.5" fill="#e8e8ec"/>
+</svg>

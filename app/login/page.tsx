@@ -1,3 +1,4 @@
+import { LogoMark } from "@/components/logo-mark";
 import { PasskeySignIn } from "@/components/passkey-sign-in";
 import { LoginForm } from "./login-form";
 
@@ -7,6 +8,7 @@ export default async function LoginPage(props: PageProps<"/login">) {
   return (
     <main className="flex flex-1 items-center justify-center p-6">
       <div className="card w-full max-w-sm p-6">
+        <LogoMark className="mb-4 h-8 w-auto" />
         <h1 className="text-lg font-semibold">Money Track</h1>
         <p className="mb-6 text-sm text-neutral-500">Sign in to see your expenses.</p>
         <PasskeySignIn next={next} />

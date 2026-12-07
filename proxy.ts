@@ -79,6 +79,6 @@ export const config = {
   matcher: [
     // Everything except static assets and endpoints that authenticate themselves
     // (ingest/health: shared secret; mcp + OAuth discovery: OAuth bearer tokens).
-    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$|api/ingest|api/health|api/mcp|\\.well-known).*)",
+    "/((?!_next/static|_next/image|favicon.ico|manifest\\.webmanifest$|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$|api/ingest|api/health|api/mcp|\\.well-known).*)",
   ],
 };
